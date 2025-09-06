@@ -1,10 +1,10 @@
-# Couleurs pour le plateau et les surlignages
-WHITE = (255, 255, 255)
-BLACK = (0, 0, 0)
+# Couleurs pour le plateau
+LIGHT_SQUARE = (235, 235, 208)  # cases claires
+DARK_SQUARE = (119, 148, 85)    # cases foncées
 
-# Couleurs du plateau
-BROWN = (139, 69, 19) # cases jouables
-GREY = (128, 128, 128) # cases non jouables
+# Couleurs pour les pièces et éléments
+GREY = (128, 128, 128)  # contour des pions
+GOLD = (255, 215, 0)    # couronne/dame
 
-# Surlignage des mouvements valides et sélection
+# Surlignage des mouvements valides
 GREEN_HIGHLIGHT = (0, 255, 0)

@@ -1,6 +1,7 @@
 import pygame
 from constants import *
 from game import Game
+from menu import main_menu, end_screen, choose_color
 
 WIN = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption('Checkers')
@@ -12,29 +13,50 @@ def get_row_col_from_mouse(pos):
     return row, col
 
 def main():
-    run = True
-    clock = pygame.time.Clock()
-    game = Game(WIN)
+    while True:
+        choice = main_menu(WIN)
+        if choice == "quit":
+            break
 
-    while run:
-        clock.tick(60)
+        vs_ai = False
+        player_color = WHITE
+        if choice == "ai":
+            player_color = choose_color(WIN)
+            if player_color is None:
+                break
+            vs_ai = True
 
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                run = False
+        run = True
+        clock = pygame.time.Clock()
+        game = Game(WIN, vs_ai=vs_ai, player_color=player_color)
 
-            if event.type == pygame.MOUSEBUTTONDOWN:
-                pos = pygame.mouse.get_pos()
-                row, col = get_row_col_from_mouse(pos)
-                game.select(row, col)
+        while run:
+            clock.tick(60)
 
-        game.update()
+            if vs_ai and game.turn != player_color:
+                pygame.time.delay(500)
+                game.ai_move()
 
-        winner = game.check_winner()
-        if winner:
-            print(f"Game Over! {winner} wins!")
-            pygame.time.delay(5000)
-            run = False
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    run = False
+                    break
+
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    pos = pygame.mouse.get_pos()
+                    row, col = get_row_col_from_mouse(pos)
+                    game.select(row, col)
+
+            game.update()
+
+            winner = game.check_winner()
+            if winner:
+                action = end_screen(WIN, winner)
+                if action == "replay":
+                    run = False
+                elif action == "quit":
+                    pygame.quit()
+                    return
 
     pygame.quit()
 

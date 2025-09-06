@@ -1,119 +1,37 @@
 import pygame
-from constants import *
+from constants import ROWS, COLS, SQUARE_SIZE, WHITE, BLACK
 from piece import Piece
-from colors import *
+from colors import LIGHT_SQUARE, DARK_SQUARE
 
 class Board:
     def __init__(self):
         self.board = []
-        self.white_left = self.black_left = 20
+        self.white_left = self.black_left = 12
         self.white_kings = self.black_kings = 0
         self.create_board()
 
     def draw_squares(self, win):
-        win.fill(GREY)
+        win.fill(DARK_SQUARE)
         for row in range(ROWS):
-            for col in range(COLS):
-                if (row + col) % 2 == 1:
-                    pygame.draw.rect(win, BROWN, (col*SQUARE_SIZE, row*SQUARE_SIZE, SQUARE_SIZE, SQUARE_SIZE))
+            for col in range(row % 2, COLS, 2):
+                pygame.draw.rect(
+                    win, LIGHT_SQUARE,
+                    (row * SQUARE_SIZE, col * SQUARE_SIZE, SQUARE_SIZE, SQUARE_SIZE)
+                )
 
     def create_board(self):
         for row in range(ROWS):
             self.board.append([])
             for col in range(COLS):
-                if (row + col) % 2 == 1:
-                    if row < 4:
+                if col % 2 == ((row + 1) % 2):
+                    if row < 3:
                         self.board[row].append(Piece(row, col, BLACK))
-                    elif row > 5:
+                    elif row > 4:
                         self.board[row].append(Piece(row, col, WHITE))
                     else:
                         self.board[row].append(0)
                 else:
                     self.board[row].append(0)
-
-    def get_piece(self, row, col):
-        if 0 <= row < ROWS and 0 <= col < COLS:
-            return self.board[row][col]
-        return 0
-    
-    def move(self, piece, row, col):
-        self.board[piece.row][piece.col] = 0
-        self.board[row][col] = piece
-        piece.move(row, col)
-
-        if (row == 0 and piece.color == WHITE) or (row == ROWS-1 and piece.color == BLACK):
-            if not piece.king:
-                piece.make_king()
-                if piece.color == WHITE:
-                    self.white_kings += 1
-                else:
-                    self.black_kings += 1
-
-    def remove(self, pieces):
-        for piece in pieces:
-            if piece != 0:
-                self.board[piece.row][piece.col] = 0
-                if piece.color == WHITE:
-                    self.white_left -= 1
-                else:
-                    self.black_left -= 1
-
-    def get_valid_moves(self, piece):
-        moves = {}
-
-        if not piece.king:
-            self._check_normal_moves_and_captures(piece.row, piece.col, piece.direction, piece.color, moves)
-        else:
-            self._check_king_moves_and_captures(piece.row, piece.col, 1, piece.color, moves)
-            self._check_king_moves_and_captures(piece.row, piece.col, -1, piece.color, moves)
-        
-        return moves
-    
-    def _check_normal_moves_and_captures(self, r, c, direction, color, moves):
-        for col_offset in [-1, 1]:
-            new_r, new_c = r + direction, c + col_offset
-            if 0 <= new_r < ROWS and 0 <= new_c < COLS:
-                target_piece = self.board[new_r][new_c]
-                if target_piece == 0:
-                    moves[(new_r, new_c)] = []
-                elif target_piece.color != color:
-                    capture_r, capture_c = r + direction*2, c + col_offset*2
-                    if 0 <= capture_r < ROWS and 0 <= capture_c < COLS and self.board[capture_r][capture_c] == 0:
-                        moves[(capture_r, capture_c)] = [target_piece]
-
-    def _check_king_moves_and_captures(self, r, c, row_direction, color, moves):
-        for col_direction in [-1, 1]:
-            current_r, current_c = r + row_direction, c + col_direction
-            skipped = []
-            while 0 <= current_r < ROWS and 0 <= current_c < COLS:
-                target_piece = self.board[current_r][current_c]
-
-                if target_piece == 0:
-                    if skipped:
-                        moves[(current_r, current_c)] = list(skipped)
-                    else:
-                        moves[(current_r, current_c)] = []
-
-                    if not skipped:
-                        next_r, next_c = current_r + row_direction, current_c + col_direction
-                        while 0 <= next_r < ROWS and 0 <= next_c < COLS and self.board[next_r][next_c] == 0:
-                            moves[(next_r, next_c)] = []
-                            next_r += row_direction
-                            next_c += col_direction
-                    else:
-                        pass
-                
-                elif target_piece.color != color:
-                    jump_r, jump_c = current_r + row_direction, current_c + col_direction
-                    if 0 <= jump_r < ROWS and 0 <= jump_c < COLS and self.board[jump_r][jump_c] == 0:
-                        moves[(jump_r, jump_c)] = list(skipped) + [target_piece]
-                    break
-
-                else:
-                    break
-
-                current_r += row_direction
-                current_c += col_direction
 
     def draw(self, win):
         self.draw_squares(win)
@@ -122,3 +40,117 @@ class Board:
                 piece = self.board[row][col]
                 if piece != 0:
                     piece.draw(win)
+
+    def move(self, piece, row, col):
+        self.board[piece.row][piece.col], self.board[row][col] = (
+            self.board[row][col],
+            self.board[piece.row][piece.col],
+        )
+        piece.move(row, col)
+
+        if row == ROWS - 1 or row == 0:
+            if not piece.king:
+                piece.make_king()
+                if piece.color == WHITE:
+                    self.white_kings += 1
+                else:
+                    self.black_kings += 1
+
+    def get_piece(self, row, col):
+        return self.board[row][col]
+
+    def remove(self, pieces):
+        for piece in pieces:
+            self.board[piece.row][piece.col] = 0
+            if piece != 0:
+                if piece.color == WHITE:
+                    self.white_left -= 1
+                else:
+                    self.black_left -= 1
+
+    def get_valid_moves(self, piece):
+        moves = {}
+        left = piece.col - 1
+        right = piece.col + 1
+        row = piece.row
+
+        if piece.color == WHITE or piece.king:
+            moves.update(self._traverse_left(row - 1, max(row - 3, -1), -1, piece.color, left))
+            moves.update(self._traverse_right(row - 1, max(row - 3, -1), -1, piece.color, right))
+        if piece.color == BLACK or piece.king:
+            moves.update(self._traverse_left(row + 1, min(row + 3, ROWS), 1, piece.color, left))
+            moves.update(self._traverse_right(row + 1, min(row + 3, ROWS), 1, piece.color, right))
+
+        return moves
+
+    def _traverse_left(self, start, stop, step, color, left, skipped=[]):
+        moves = {}
+        last = []
+        for r in range(start, stop, step):
+            if left < 0:
+                break
+
+            current = self.board[r][left]
+            if current == 0:
+                if skipped and not last:
+                    break
+                elif skipped:
+                    moves[(r, left)] = last + skipped
+                else:
+                    moves[(r, left)] = last
+
+                if last:
+                    if step == -1:
+                        row = max(r - 3, -1)
+                    else:
+                        row = min(r + 3, ROWS)
+                    moves.update(
+                        self._traverse_left(r + step, row, step, color, left - 1, skipped=last + skipped)
+                    )
+                    moves.update(
+                        self._traverse_right(r + step, row, step, color, left + 1, skipped=last + skipped)
+                    )
+                break
+            elif current.color == color:
+                break
+            else:
+                last = [current]
+
+            left -= 1
+        return moves
+
+    def _traverse_right(self, start, stop, step, color, right, skipped=[]):
+        moves = {}
+        last = []
+        for r in range(start, stop, step):
+            if right >= COLS:
+                break
+
+            current = self.board[r][right]
+            if current == 0:
+                if skipped and not last:
+                    break
+                elif skipped:
+                    moves[(r, right)] = last + skipped
+                else:
+                    moves[(r, right)] = last
+
+                if last:
+                    if step == -1:
+                        row = max(r - 3, -1)
+                    else:
+                        row = min(r + 3, ROWS)
+                    moves.update(
+                        self._traverse_left(r + step, row, step, color, right - 1, skipped=last + skipped)
+                    )
+                    moves.update(
+                        self._traverse_right(r + step, row, step, color, right + 1, skipped=last + skipped)
+                    )
+                break
+            elif current.color == color:
+                break
+            else:
+                last = [current]
+
+            right += 1
+        return moves
